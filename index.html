@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI Adaptive Learning Platform</title>
+<meta name="description" content="AI Adaptive Learning Platform: personalised learning paths, AI-generated lessons, difficulty-adaptive quizzes and a teacher analytics dashboard. Bring your own Anthropic API key.">
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#1c2430;--mute:#5b6676;--acc:#1f4e79;--accInk:#fff;--ok:#1b7f4b;--bad:#b3261e;--line:#d9e0ea;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151c;--card:#19212c;--ink:#e8edf4;--mute:#9aa6b6;--acc:#7fb2e5;--accInk:#0b1a2a;--ok:#5fd08f;--bad:#ff8a80;--line:#2c3746;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10151c;--card:#19212c;--ink:#e8edf4;--mute:#9aa6b6;--acc:#7fb2e5;--accInk:#0b1a2a;--ok:#5fd08f;--bad:#ff8a80;--line:#2c3746;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:680px;margin:0 auto;padding:14px 16px 40px}
+h1{font-size:1.4rem;margin:0}
+.sub{color:var(--mute);margin:2px 0 12px;font-size:.9rem}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1}
+.tabs button.on{background:var(--acc);color:var(--accInk);border-color:var(--acc);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+label{display:block;font-size:.85rem;color:var(--mute);margin:10px 0 4px}
+input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px}
+button.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc);font-weight:600}
+button:disabled{opacity:.6;cursor:default}
+h2{font-size:1.1rem;margin:0 0 6px}
+h3{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin:0 0 8px}
+.mod{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.mod:first-of-type{border-top:0}
+.mod .n{flex:1;min-width:0}.mod .n b{display:block}.mod .n span{font-size:.85rem;color:var(--mute)}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.opt{display:block;width:100%;text-align:left;margin:6px 0}
+.opt.ok{border-color:var(--ok);color:var(--ok);font-weight:600}
+.opt.bad{border-color:var(--bad);color:var(--bad)}
+.note{font-size:.9rem;color:var(--mute);margin-top:8px}
+.row{display:flex;gap:8px;margin-top:12px}.row button{flex:1}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px}.stat b{font-size:1.3rem;display:block}.stat span{font-size:.8rem;color:var(--mute)}
+.lbl{display:flex;justify-content:space-between;font-size:.88rem;margin-top:8px}
+.err{color:var(--bad);font-size:.9rem;margin:6px 0}
+.msg{color:var(--mute);font-size:.9rem;margin:6px 0;min-height:1.2em}
+svg{width:100%;height:auto;display:block}
+.mis{font-size:.88rem;border-left:3px solid var(--bad);padding:2px 8px;margin:8px 0}
+pre{white-space:pre-wrap;font:inherit;margin:8px 0 0}
+summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>AI Adaptive Learning Platform</h1>
+<p class="sub">Personalised paths, adaptive assessment and student analytics.</p>
+<div class="tabs"><button id="tS" class="on">Student</button><button id="tT">Teacher dashboard</button></div>
+<details class="card" id="keybox"><summary>API key (needed for AI features)</summary>
+<label for="key">Anthropic API key</label>
+<input id="key" type="password" autocomplete="off" placeholder="sk-ant-...">
+<div class="row"><button class="pri" id="keysave">Save key</button><button id="keyclear">Remove key</button></div>
+<div class="note">The key is stored only in this browser (localStorage) and sent only to api.anthropic.com. Use your own key, set a spending limit, and never share or commit it.</div>
+</details>
+<div id="msg" class="msg" role="status"></div>
+<div id="main"></div>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+var KEY='alp_state_v1',sample=null,S=load(),tab='student',v='path',cur=null,busy=false,insight='';
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.path)return s}catch(e){}return{topic:'',grade:'Grades 6–8',path:[],log:[],abil:[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var MODEL='claude-sonnet-5-5',KEYK='alp_api_key';
+function getKey(){try{return localStorage.getItem(KEYK)||''}catch(e){return ''}}
+function parseJson(t){t=String(t).replace(/```json|```/g,'');var a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<0)throw {code:'bad_json'};return JSON.parse(t.slice(a,b+1))}
+sample=async function(prompt){
+ var k=getKey();if(!k)throw {code:'no_key'};
+ var res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:MODEL,max_tokens:4096,messages:[{role:'user',content:prompt}]})});
+ if(res.status===401)throw {code:'bad_key'};if(res.status===429)throw {code:'rate_limited'};if(!res.ok)throw {code:'http_'+res.status};
+ var d=await res.json();return {text:(d.content||[]).map(function(c){return c.text||''}).join('')}};
+sample.json=async function(p){var r=await sample(p);return parseJson(r.text)};
+function errText(e){var c=e&&e.code;return c==='no_key'?'Add your API key above first.':c==='bad_key'?'The API key was rejected. Check it and try again.':c==='rate_limited'?'Too many requests. Wait a moment and retry.':'Something went wrong. Please try again.'}
+$('keysave').onclick=function(){var v=$('key').value.trim();if(!v){setMsg('Paste a key first.',1);return}try{localStorage.setItem(KEYK,v)}catch(e){}$('key').value='';$('keybox').open=false;setMsg('Key saved in this browser.')};
+$('keyclear').onclick=function(){try{localStorage.removeItem(KEYK)}catch(e){}setMsg('Key removed.')};
+if(!getKey())$('keybox').open=true;
+function setMsg(t,bad){var m=$('msg');m.textContent=t||'';m.className=bad?'err':'msg'}
+function ask(p){return sample.json(p)}
+async function gate(label,fn){
+ if(busy||!sample)return;busy=true;setMsg(label);render();
+ try{await fn();setMsg('')}catch(e){setMsg(errText(e),1)}
+ busy=false;render()}
+function bar(p){var b=el('div','bar'),i=el('i');i.style.width=(p||0)+'%';b.appendChild(i);return b}
+
+function buildPath(topic,grade){return gate('Building your learning path…',async function(){
+ var r=await ask('Design a learning path for "'+topic+'" for '+grade+'. Return ONLY JSON: {"modules":[5 items of {"name":string (3-6 words),"summary":string (one sentence)}]} ordered from foundations to application.');
+ S.topic=topic;S.grade=grade;S.log=[];S.abil=[];
+ S.path=r.modules.slice(0,5).map(function(m){return{name:m.name,summary:m.summary,lesson:null,bank:null,mastery:null,tries:0}});
+ save();v='path'})}
+function openMod(i){var m=S.path[i];
+ if(m.lesson){cur={m:i};v='lesson';return render()}
+ gate('Writing the lesson and question bank…',async function(){
+  var r=await ask('Topic "'+S.topic+'", module "'+m.name+'" ('+m.summary+'), learner '+S.grade+'. Return ONLY JSON: {"lesson":{"explain":string 120-160 words with one concrete example,"points":[3 strings]},"bank":[9 items, three each of d=1,2,3 (1 easy, 3 hard), each {"d":int,"q":string,"options":[4 strings],"answer":int 0-3,"why":string one sentence,"misconception":string naming the likely wrong idea behind the wrong answers}]}. Vary the correct answer position.');
+  m.lesson=r.lesson;m.bank=(r.bank||[]).filter(function(q){return q&&q.options&&q.options.length>1});save();cur={m:i};v='lesson'})}
+function reteach(i){var m=S.path[i];
+ gate('Rewriting the lesson more simply…',async function(){
+  var r=await ask('Explain "'+m.name+'" (topic "'+S.topic+'") again for '+S.grade+', more simply, using a different analogy than this earlier text: '+m.lesson.explain+' Return ONLY JSON: {"explain":string 100-140 words,"points":[3 strings]}');
+  m.lesson=r;save()})}
+
+function startQ(i){var m=S.path[i];
+ cur={m:i,used:{},n:0,total:Math.min(6,m.bank.length),ab:S.abil.length?S.abil[S.abil.length-1]:2,ok:0,w:0,wt:0};v='quiz';nextQ()}
+function nextQ(){
+ var m=S.path[cur.m],t=Math.round(Math.max(1,Math.min(3,cur.ab))),best=null;
+ m.bank.forEach(function(q,i){if(cur.used[i])return;var g=Math.abs((q.d||2)-t)+Math.random()*.1;if(!best||g<best.g)best={i:i,g:g}});
+ cur.q=best.i;cur.used[best.i]=1;cur.t0=Date.now();render()}
+function answer(oi){
+ var q=S.path[cur.m].bank[cur.q],ok=oi===q.answer,d=q.d||2;
+ cur.ok+=ok?1:0;cur.w+=ok?d:0;cur.wt+=d;cur.n++;
+ cur.ab=ok?Math.min(3.4,cur.ab+.5):Math.max(.6,cur.ab-.5);S.abil.push(+cur.ab.toFixed(2));
+ S.log.push({m:cur.m,d:d,ok:ok,ms:Date.now()-cur.t0,q:q.q,mis:ok?'':(q.misconception||'')});
+ cur.picked=oi;cur.fb=q.why||'';save();render()}
+function finishQ(){
+ var m=S.path[cur.m];m.mastery=Math.round(cur.w/cur.wt*100);m.tries++;save();v='result';render()}
+
+function render(){
+ $('tS').className=tab==='student'?'on':'';$('tT').className=tab==='teacher'?'on':'';
+ var m=$('main');m.textContent='';
+ if(tab==='teacher')return teacher(m);
+ if(v==='lesson')return lessonV(m);
+ if(v==='quiz')return quizV(m);
+ if(v==='result')return resultV(m);
+ pathV(m)}
+function pathV(m){
+ var c=el('div','card');
+ if(!S.path.length){
+  c.appendChild(el('h2',null,'Start a learning path'));
+  var lt=el('label',null,'Topic');lt.htmlFor='tp';c.appendChild(lt);
+  var ti=el('input');ti.id='tp';ti.placeholder='e.g. ratios, ecosystems, intro to Python';ti.maxLength=80;c.appendChild(ti);
+  var lg=el('label',null,'Learner level');lg.htmlFor='gr';c.appendChild(lg);
+  var g=el('select');g.id='gr';['Grades 3–5','Grades 6–8','Grades 9–12','Adult beginner'].forEach(function(o){var op=el('option',null,o);if(o===S.grade)op.selected=true;g.appendChild(op)});c.appendChild(g);
+  var b=el('button','pri','Build my path');b.style.cssText='width:100%;margin-top:14px';b.disabled=busy||!sample;
+  b.onclick=function(){var t=ti.value.trim();if(!t){setMsg('Enter a topic first.',1);return}buildPath(t,g.value)};
+  c.appendChild(b);m.appendChild(c);return}
+ c.appendChild(el('h3',null,'Your path'));c.appendChild(el('h2',null,S.topic+' · '+S.grade));
+ S.path.forEach(function(p,i){
+  var r=el('div','mod'),n=el('div','n');
+  n.appendChild(el('b',null,(i+1)+'. '+p.name));n.appendChild(el('span',null,p.summary));
+  n.appendChild(bar(p.mastery));
+  n.appendChild(el('span',null,p.mastery==null?'Not started':'Mastery '+p.mastery+'%'+(p.mastery>=80?' · mastered':p.mastery<60?' · needs review':'')));
+  var b=el('button',null,p.mastery==null?'Start':'Open');b.disabled=busy;b.onclick=function(){openMod(i)};
+  r.appendChild(n);r.appendChild(b);c.appendChild(r)});
+ var nb=el('button',null,'Start a new path');nb.style.marginTop='10px';
+ nb.onclick=function(){if(confirm&&false)return;S={topic:'',grade:S.grade,path:[],log:[],abil:[]};save();render()};
+ c.appendChild(nb);m.appendChild(c)}
+function lessonV(m){
+ var p=S.path[cur.m],c=el('div','card');
+ c.appendChild(el('h3',null,'Module '+(cur.m+1)));c.appendChild(el('h2',null,p.name));
+ c.appendChild(el('p',null,p.lesson.explain));
+ var ul=el('ul');(p.lesson.points||[]).forEach(function(x){ul.appendChild(el('li',null,x))});c.appendChild(ul);
+ var r=el('div','row'),a=el('button','pri','Take adaptive assessment'),b=el('button',null,'Back');
+ a.disabled=p.bank.length<3;a.onclick=function(){startQ(cur.m)};b.onclick=function(){v='path';render()};
+ r.appendChild(a);r.appendChild(b);c.appendChild(r);
+ if(p.mastery!=null&&p.mastery<60){var rt=el('button',null,'Explain it differently');rt.style.cssText='width:100%;margin-top:8px';rt.disabled=busy;rt.onclick=function(){reteach(cur.m)};c.appendChild(rt)}
+ m.appendChild(c)}
+function quizV(m){
+ var p=S.path[cur.m],q=p.bank[cur.q],c=el('div','card'),answered=cur.picked!=null;
+ c.appendChild(el('h3',null,'Question '+(answered?cur.n:cur.n+1)+' of '+cur.total+' · difficulty '+'●'.repeat(q.d||2)+'○'.repeat(3-(q.d||2))));
+ c.appendChild(el('h2',null,q.q));
+ q.options.forEach(function(o,oi){
+  var b=el('button','opt',o);
+  if(answered){b.disabled=true;if(oi===q.answer)b.classList.add('ok');else if(oi===cur.picked)b.classList.add('bad')}
+  else b.onclick=function(){answer(oi)};
+  c.appendChild(b)});
+ if(answered){
+  c.appendChild(el('div','note',(cur.picked===q.answer?'Correct. ':'Not quite. ')+cur.fb));
+  var n=el('button','pri',cur.n>=cur.total?'See results':'Next question');n.style.cssText='width:100%;margin-top:12px';
+  n.onclick=function(){cur.picked=null;if(cur.n>=cur.total)finishQ();else nextQ()};c.appendChild(n)}
+ m.appendChild(c)}
+function resultV(m){
+ var p=S.path[cur.m],c=el('div','card');
+ c.appendChild(el('h3',null,'Result'));c.appendChild(el('h2',null,p.name+': '+p.mastery+'% mastery'));
+ c.appendChild(bar(p.mastery));
+ var adv=p.mastery>=80?'Mastered. Move on to the next module.':p.mastery>=60?'Solid. A second attempt will lock it in.':'Needs review. Open the lesson and try the simpler explanation, then retake.';
+ c.appendChild(el('div','note',cur.ok+' of '+cur.total+' correct. '+adv));
+ var r=el('div','row'),a=el('button','pri','Back to path'),b=el('button',null,'Retake');
+ a.onclick=function(){v='path';render()};b.onclick=function(){startQ(cur.m)};
+ r.appendChild(a);r.appendChild(b);c.appendChild(r);m.appendChild(c)}
+
+function teacher(m){
+ var L=S.log,n=L.length;
+ if(!n){var e=el('div','card');e.appendChild(el('p',null,'No student data yet. Complete an assessment in the Student tab and analytics will appear here.'));m.appendChild(e);return}
+ var ok=L.filter(function(x){return x.ok}).length,avg=Math.round(L.reduce(function(a,x){return a+x.ms},0)/n/1000);
+ var c=el('div','card');c.appendChild(el('h3',null,'Overview · '+S.topic));
+ var g=el('div','stats');
+ [[Math.round(ok/n*100)+'%','Overall accuracy'],[n,'Questions answered'],[avg+'s','Avg time per question'],[(S.abil[S.abil.length-1]||0).toFixed(1)+' / 3','Current ability']].forEach(function(s){var d=el('div','stat');d.appendChild(el('b',null,s[0]));d.appendChild(el('span',null,s[1]));g.appendChild(d)});
+ c.appendChild(g);m.appendChild(c);
+ var c2=el('div','card');c2.appendChild(el('h3',null,'Mastery by module'));
+ S.path.forEach(function(p,i){var d=el('div'),l=el('div','lbl');l.appendChild(el('span',null,(i+1)+'. '+p.name));l.appendChild(el('span',null,p.mastery==null?'–':p.mastery+'%'));d.appendChild(l);d.appendChild(bar(p.mastery));c2.appendChild(d)});
+ m.appendChild(c2);
+ var c3=el('div','card');c3.appendChild(el('h3',null,'Accuracy by difficulty'));
+ [1,2,3].forEach(function(d){var f=L.filter(function(x){return x.d===d}),k=f.filter(function(x){return x.ok}).length,pc=f.length?Math.round(k/f.length*100):0;
+  var w=el('div'),l=el('div','lbl');l.appendChild(el('span',null,['Easy','Medium','Hard'][d-1]+' ('+f.length+')'));l.appendChild(el('span',null,f.length?pc+'%':'–'));w.appendChild(l);w.appendChild(bar(pc));c3.appendChild(w)});
+ m.appendChild(c3);
+ if(S.abil.length>1){
+  var c4=el('div','card');c4.appendChild(el('h3',null,'Ability trend'));
+  var NS='http://www.w3.org/2000/svg',W=300,H=100,s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 '+W+' '+H);
+  var pts=S.abil.map(function(a,i){return (i/(S.abil.length-1)*(W-20)+10).toFixed(1)+','+(H-10-(a/3.4)*(H-20)).toFixed(1)}).join(' ');
+  var base=document.createElementNS(NS,'line');base.setAttribute('x1',10);base.setAttribute('x2',W-10);base.setAttribute('y1',H-10);base.setAttribute('y2',H-10);base.style.stroke='var(--line)';s.appendChild(base);
+  var pl=document.createElementNS(NS,'polyline');pl.setAttribute('points',pts);pl.setAttribute('fill','none');pl.setAttribute('stroke-width','2.5');pl.style.stroke='var(--acc)';s.appendChild(pl);
+  c4.appendChild(s);c4.appendChild(el('div','note','Estimated difficulty level the student is working at, after each answer.'));m.appendChild(c4)}
+ var wr=L.filter(function(x){return !x.ok&&x.mis}).slice(-4).reverse();
+ if(wr.length){var c5=el('div','card');c5.appendChild(el('h3',null,'Likely misconceptions'));
+  wr.forEach(function(x){var d=el('div','mis');d.appendChild(el('b',null,x.mis));d.appendChild(el('div','note','From: '+x.q));c5.appendChild(d)});m.appendChild(c5)}
+ var c6=el('div','card');c6.appendChild(el('h3',null,'Teacher insights'));
+ var gb=el('button','pri','Generate insights');gb.disabled=busy||!sample;
+ gb.onclick=function(){
+  if(busy||!sample)return;busy=true;setMsg('Analysing class data…');
+  var data={topic:S.topic,grade:S.grade,accuracy:Math.round(ok/n*100),modules:S.path.map(function(p){return{name:p.name,mastery:p.mastery}}),byDifficulty:[1,2,3].map(function(d){var f=L.filter(function(x){return x.d===d});return f.length?Math.round(f.filter(function(x){return x.ok}).length/f.length*100):null}),misconceptions:wr.map(function(x){return x.mis})};
+  sample('You advise a teacher. Based on this student analytics JSON, give 3 short, specific next steps for instruction (plain text, numbered, no markdown): '+JSON.stringify(data),{})
+   .then(function(r){insight=r.text;setMsg('')}).catch(function(e){setMsg(errText(e),1)}).then(function(){busy=false;render()})};
+ c6.appendChild(gb);if(insight){var pr=el('pre',null,insight);c6.appendChild(pr)}
+ var rs=el('button',null,'Reset all data');rs.style.cssText='width:100%;margin-top:10px';
+ rs.onclick=function(){S={topic:'',grade:S.grade,path:[],log:[],abil:[]};insight='';save();render()};c6.appendChild(rs);
+ m.appendChild(c6)}
+$('tS').onclick=function(){tab='student';render()};$('tT').onclick=function(){tab='teacher';render()};
+render();
+})();
+</script>
+</body>
+</html>
